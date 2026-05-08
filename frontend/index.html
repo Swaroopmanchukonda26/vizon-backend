@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VIZON – Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a14;
+    --surface: #111122;
+    --surface2: #1a1a2e;
+    --border: #2a2a4a;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --green: #00d9a3;
+    --yellow: #ffd166;
+    --text: #e8e8f0;
+    --muted: #8888aa;
+    --radius: 12px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 240px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 0; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 10; }
+  .main { margin-left: 240px; flex: 1; padding: 32px; min-height: 100vh; }
+  .auth-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+
+  /* Logo */
+  .logo { padding: 0 24px 24px; border-bottom: 1px solid var(--border); }
+  .logo h1 { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--accent); }
+  .logo span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* Nav */
+  .nav { padding: 16px 0; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 24px; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 500; transition: all 0.2s; border-left: 3px solid transparent; }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(108,99,255,0.08); }
+  .nav-icon { font-size: 18px; }
+
+  /* Sidebar user */
+  .sidebar-user { padding: 16px 24px; border-top: 1px solid var(--border); }
+  .user-info { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-role { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; font-family: var(--mono); }
+  .badge.admin { background: rgba(255,101,132,0.15); color: var(--accent2); }
+  .badge.user { background: rgba(108,99,255,0.15); color: var(--accent); }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .card-sm { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+
+  /* Auth */
+  .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; }
+  .auth-logo { text-align: center; margin-bottom: 32px; }
+  .auth-logo h1 { font-size: 32px; font-weight: 700; letter-spacing: 3px; color: var(--accent); }
+  .auth-logo p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .auth-tabs { display: flex; background: var(--surface2); border-radius: 8px; padding: 4px; margin-bottom: 24px; }
+  .auth-tab { flex: 1; padding: 8px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); transition: all 0.2s; }
+  .auth-tab.active { background: var(--accent); color: white; }
+
+  /* Forms */
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-family: var(--mono); }
+  input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--sans); font-size: 14px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; font-family: var(--sans); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #7c74ff; transform: translateY(-1px); }
+  .btn-danger { background: rgba(255,101,132,0.15); color: var(--accent2); border: 1px solid rgba(255,101,132,0.3); }
+  .btn-danger:hover { background: rgba(255,101,132,0.25); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+  .btn-full { width: 100%; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Page header */
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .page-title { font-size: 24px; font-weight: 700; }
+  .page-subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-value { font-size: 32px; font-weight: 700; font-family: var(--mono); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Task list */
+  .task-list { display: flex; flex-direction: column; gap: 12px; }
+  .task-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; align-items: center; gap: 16px; transition: border-color 0.2s; }
+  .task-item:hover { border-color: var(--accent); }
+  .task-body { flex: 1; }
+  .task-title { font-weight: 600; font-size: 15px; }
+  .task-desc { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .task-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .task-actions { display: flex; gap: 8px; }
+
+  /* Status/priority badges */
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: var(--mono); }
+  .pill.pending { background: rgba(255,209,102,0.15); color: var(--yellow); }
+  .pill.in_progress { background: rgba(108,99,255,0.15); color: var(--accent); }
+  .pill.completed { background: rgba(0,217,163,0.15); color: var(--green); }
+  .pill.low { background: rgba(0,217,163,0.1); color: var(--green); }
+  .pill.medium { background: rgba(255,209,102,0.1); color: var(--yellow); }
+  .pill.high { background: rgba(255,101,132,0.1); color: var(--accent2); }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 100%; max-width: 500px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+
+  /* Alert */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+  .alert.error { background: rgba(255,101,132,0.1); border: 1px solid rgba(255,101,132,0.3); color: var(--accent2); }
+  .alert.success { background: rgba(0,217,163,0.1); border: 1px solid rgba(0,217,163,0.3); color: var(--green); }
+
+  /* Filters */
+  .filters { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filters select { width: auto; min-width: 140px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 40px; color: var(--muted); }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 14px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+  td { padding: 12px 14px; border-bottom: 1px solid rgba(42,42,74,0.5); }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+const API = 'http://localhost:5000/api/v1';
+
+// ─── API Helpers ───────────────────────────────────────────────────
+const apiFetch = async (path, options = {}, token = null) => {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, { ...options, headers });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.message || 'Request failed');
+  return data;
+};
+
+// ─── App ───────────────────────────────────────────────────────────
+function App() {
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('vizon_user')); } catch { return null; }
+  });
+  const [token, setToken] = useState(() => localStorage.getItem('vizon_token') || null);
+  const [page, setPage] = useState('dashboard');
+
+  const login = (userData, tok) => {
+    setUser(userData);
+    setToken(tok);
+    localStorage.setItem('vizon_user', JSON.stringify(userData));
+    localStorage.setItem('vizon_token', tok);
+    setPage('dashboard');
+  };
+
+  const logout = () => {
+    setUser(null); setToken(null);
+    localStorage.removeItem('vizon_user');
+    localStorage.removeItem('vizon_token');
+  };
+
+  if (!user) return <AuthPage onLogin={login} />;
+
+  return (
+    <div className="app">
+      <Sidebar user={user} page={page} setPage={setPage} onLogout={logout} />
+      <main className="main">
+        {page === 'dashboard' && <Dashboard user={user} token={token} />}
+        {page === 'tasks' && <Tasks user={user} token={token} />}
+        {page === 'admin' && user.role === 'admin' && <AdminPanel token={token} />}
+      </main>
+    </div>
+  );
+}
+
+// ─── Auth Page ─────────────────────────────────────────────────────
+function AuthPage({ onLogin }) {
+  const [tab, setTab] = useState('login');
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'user' });
+  const [loading, setLoading] = useState(false);
+  const [alert, setAlert] = useState(null);
+
+  const handle = async () => {
+    setLoading(true); setAlert(null);
+    try {
+      const endpoint = tab === 'login' ? '/auth/login' : '/auth/register';
+      const body = tab === 'login' ? { email: form.email, password: form.password } : form;
+      const data = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(body) });
+      onLogin(data.data, data.data.token);
+    } catch (e) {
+      setAlert({ type: 'error', msg: e.message });
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-logo">
+          <h1>VIZON</h1>
+          <p>Task Management API · Backend Intern Project</p>
+        </div>
+        <div className="auth-tabs">
+          <div className={`auth-tab ${tab === 'login' ? 'active' : ''}`} onClick={() => setTab('login')}>Login</div>
+          <div className={`auth-tab ${tab === 'register' ? 'active' : ''}`} onClick={() => setTab('register')}>Register</div>
+        </div>
+        {alert && <div className={`alert ${alert.type}`}>{alert.msg}</div>}
+        {tab === 'register' && (
+          <div className="form-group">
+            <label>Full Name</label>
+            <input placeholder="John Doe" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+          </div>
+        )}
+        <div className="form-group">
+          <label>Email</label>
+          <input type="email" placeholder="you@example.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})} />
+        </div>
+        <div className="form-group">
+          <label>Password</label>
+          <input type="password" placeholder="••••••••" value={form.password} onChange={e => setForm({...form, password: e.target.value})} />
+        </div>
+        {tab === 'register' && (
+          <div className="form-group">
+            <label>Role</label>
+            <select value={form.role} onChange={e => setForm({...form, role: e.target.value})}>
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        )}
+        <button className="btn btn-primary btn-full" onClick={handle} disabled={loading}>
+          {loading ? <><span className="spinner" style={{width:16,height:16}}/> Please wait...</> : tab === 'login' ? '→ Login' : '→ Create Account'}
+        </button>
+        <p style={{textAlign:'center',marginTop:16,fontSize:12,color:'var(--muted)'}}>
+          API running at <span style={{fontFamily:'var(--mono)',color:'var(--accent)'}}>localhost:5000</span> · Swagger at <span style={{fontFamily:'var(--mono)',color:'var(--accent)'}}>/api-docs</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Sidebar ───────────────────────────────────────────────────────
+function Sidebar({ user, page, setPage, onLogout }) {
+  const initial = user.name ? user.name[0].toUpperCase() : '?';
+  const navItems = [
+    { id: 'dashboard', icon: '⚡', label: 'Dashboard' },
+    { id: 'tasks', icon: '✅', label: 'My Tasks' },
+    ...(user.role === 'admin' ? [{ id: 'admin', icon: '🛡️', label: 'Admin Panel' }] : []),
+  ];
+  return (
+    <aside className="sidebar">
+      <div className="logo">
+        <h1>VIZON</h1>
+        <span>Task Manager v1.0</span>
+      </div>
+      <nav className="nav">
+        {navItems.map(item => (
+          <div key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}>
+            <span className="nav-icon">{item.icon}</span>
+            {item.label}
+          </div>
+        ))}
+      </nav>
+      <div className="sidebar-user">
+        <div className="user-info">
+          <div className="user-avatar">{initial}</div>
+          <div>
+            <div className="user-name">{user.name}</div>
+            <div className="user-role">{user.email}</div>
+          </div>
+        </div>
+        <span className={`badge ${user.role}`}>{user.role.toUpperCase()}</span>
+        <button className="btn btn-ghost btn-sm" style={{marginLeft:8}} onClick={onLogout}>Logout</button>
+      </div>
+    </aside>
+  );
+}
+
+// ─── Dashboard ─────────────────────────────────────────────────────
+function Dashboard({ user, token }) {
+  const [stats, setStats] = useState(null);
+  const [myTasks, setMyTasks] = useState([]);
+
+  useEffect(() => {
+    apiFetch('/tasks?limit=5', {}, token).then(d => setMyTasks(d.data)).catch(() => {});
+    if (user.role === 'admin') {
+      apiFetch('/admin/stats', {}, token).then(d => setStats(d.data)).catch(() => {});
+    }
+  }, []);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Welcome back, {user.name.split(' ')[0]} 👋</div>
+          <div className="page-subtitle">Here's what's happening today</div>
+        </div>
+      </div>
+
+      {user.role === 'admin' && stats && (
+        <div className="stats-grid">
+          {[
+            { label: 'Total Users', value: stats.totalUsers, color: 'var(--accent)' },
+            { label: 'Total Tasks', value: stats.totalTasks, color: 'var(--yellow)' },
+            { label: 'Completed', value: stats.completedTasks, color: 'var(--green)' },
+            { label: 'Pending', value: stats.pendingTasks, color: 'var(--accent2)' },
+          ].map(s => (
+            <div className="stat-card" key={s.label}>
+              <div className="stat-value" style={{color: s.color}}>{s.value}</div>
+              <div className="stat-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card">
+        <div style={{fontWeight:600,marginBottom:16}}>Recent Tasks</div>
+        {myTasks.length === 0 ? (
+          <div className="empty"><div className="empty-icon">📋</div><p>No tasks yet. Create your first one!</p></div>
+        ) : (
+          <div className="task-list">
+            {myTasks.slice(0, 5).map(t => (
+              <div className="task-item" key={t.id}>
+                <div className="task-body">
+                  <div className="task-title">{t.title}</div>
+                  <div className="task-meta">
+                    <span className={`pill ${t.status}`}>{t.status.replace('_', ' ')}</span>
+                    <span className={`pill ${t.priority}`}>{t.priority}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Tasks Page ────────────────────────────────────────────────────
+function Tasks({ user, token }) {
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(null); // null | 'create' | task object (edit)
+  const [alert, setAlert] = useState(null);
+  const [filters, setFilters] = useState({ status: '', priority: '' });
+  const [form, setForm] = useState({ title: '', description: '', status: 'pending', priority: 'medium' });
+
+  const loadTasks = useCallback(async () => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams();
+      if (filters.status) qs.set('status', filters.status);
+      if (filters.priority) qs.set('priority', filters.priority);
+      const data = await apiFetch(`/tasks?${qs}`, {}, token);
+      setTasks(data.data);
+    } catch (e) { setAlert({ type: 'error', msg: e.message }); }
+    setLoading(false);
+  }, [filters, token]);
+
+  useEffect(() => { loadTasks(); }, [loadTasks]);
+
+  const openCreate = () => { setForm({ title: '', description: '', status: 'pending', priority: 'medium' }); setModal('create'); };
+  const openEdit = (task) => { setForm({ title: task.title, description: task.description || '', status: task.status, priority: task.priority }); setModal(task); };
+
+  const save = async () => {
+    try {
+      if (modal === 'create') {
+        await apiFetch('/tasks', { method: 'POST', body: JSON.stringify(form) }, token);
+        setAlert({ type: 'success', msg: 'Task created!' });
+      } else {
+        await apiFetch(`/tasks/${modal.id}`, { method: 'PUT', body: JSON.stringify(form) }, token);
+        setAlert({ type: 'success', msg: 'Task updated!' });
+      }
+      setModal(null); loadTasks();
+    } catch (e) { setAlert({ type: 'error', msg: e.message }); }
+  };
+
+  const remove = async (id) => {
+    if (!confirm('Delete this task?')) return;
+    try { await apiFetch(`/tasks/${id}`, { method: 'DELETE' }, token); loadTasks(); }
+    catch (e) { setAlert({ type: 'error', msg: e.message }); }
+  };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Tasks</div>
+          <div className="page-subtitle">{user.role === 'admin' ? 'All users tasks' : 'Your tasks'}</div>
+        </div>
+        <button className="btn btn-primary" onClick={openCreate}>+ New Task</button>
+      </div>
+
+      {alert && <div className={`alert ${alert.type}`} onClick={() => setAlert(null)}>{alert.msg}</div>}
+
+      <div className="filters">
+        <select value={filters.status} onChange={e => setFilters({...filters, status: e.target.value})}>
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select value={filters.priority} onChange={e => setFilters({...filters, priority: e.target.value})}>
+          <option value="">All Priority</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      {loading ? (
+        <div className="loading"><div className="spinner"></div></div>
+      ) : tasks.length === 0 ? (
+        <div className="empty"><div className="empty-icon">📭</div><p>No tasks found.</p></div>
+      ) : (
+        <div className="task-list">
+          {tasks.map(t => (
+            <div className="task-item" key={t.id}>
+              <div className="task-body">
+                <div className="task-title">{t.title}</div>
+                {t.description && <div className="task-desc">{t.description}</div>}
+                <div className="task-meta">
+                  <span className={`pill ${t.status}`}>{t.status.replace('_', ' ')}</span>
+                  <span className={`pill ${t.priority}`}>{t.priority}</span>
+                  {user.role === 'admin' && <span style={{fontSize:11,color:'var(--muted)'}}>by {t.user_name}</span>}
+                </div>
+              </div>
+              <div className="task-actions">
+                <button className="btn btn-ghost btn-sm" onClick={() => openEdit(t)}>Edit</button>
+                <button className="btn btn-danger btn-sm" onClick={() => remove(t.id)}>Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {modal && (
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setModal(null)}>
+          <div className="modal">
+            <div className="modal-header">
+              <div className="modal-title">{modal === 'create' ? 'Create Task' : 'Edit Task'}</div>
+              <button className="btn btn-ghost btn-sm" onClick={() => setModal(null)}>✕</button>
+            </div>
+            <div className="form-group">
+              <label>Title</label>
+              <input placeholder="Task title..." value={form.title} onChange={e => setForm({...form, title: e.target.value})} />
+            </div>
+            <div className="form-group">
+              <label>Description</label>
+              <textarea placeholder="Optional description..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+              <div className="form-group">
+                <label>Status</label>
+                <select value={form.status} onChange={e => setForm({...form, status: e.target.value})}>
+                  <option value="pending">Pending</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Priority</label>
+                <select value={form.priority} onChange={e => setForm({...form, priority: e.target.value})}>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+            </div>
+            <div style={{display:'flex',gap:10,justifyContent:'flex-end',marginTop:8}}>
+              <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+              <button className="btn btn-primary" onClick={save}>Save Task</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Admin Panel ───────────────────────────────────────────────────
+function AdminPanel({ token }) {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [alert, setAlert] = useState(null);
+
+  const loadUsers = async () => {
+    setLoading(true);
+    try { const d = await apiFetch('/admin/users', {}, token); setUsers(d.data); }
+    catch (e) { setAlert({ type: 'error', msg: e.message }); }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadUsers(); }, []);
+
+  const removeUser = async (id) => {
+    if (!confirm('Delete this user and all their tasks?')) return;
+    try { await apiFetch(`/admin/users/${id}`, { method: 'DELETE' }, token); loadUsers(); }
+    catch (e) { setAlert({ type: 'error', msg: e.message }); }
+  };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">Admin Panel 🛡️</div>
+          <div className="page-subtitle">Manage all users</div>
+        </div>
+      </div>
+      {alert && <div className={`alert ${alert.type}`}>{alert.msg}</div>}
+      <div className="card">
+        {loading ? <div className="loading"><div className="spinner"></div></div> : (
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {users.map(u => (
+                <tr key={u.id}>
+                  <td><strong>{u.name}</strong></td>
+                  <td style={{color:'var(--muted)',fontFamily:'var(--mono)',fontSize:12}}>{u.email}</td>
+                  <td><span className={`badge ${u.role}`}>{u.role.toUpperCase()}</span></td>
+                  <td style={{color:'var(--muted)',fontSize:12}}>{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td>
+                    {u.role !== 'admin' && (
+                      <button className="btn btn-danger btn-sm" onClick={() => removeUser(u.id)}>Delete</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
